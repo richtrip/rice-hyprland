@@ -12,22 +12,26 @@
 > tar xzf hyprland-rice.tar.gz && cd hyprland-rice && ./install.sh
 > ```
 >
-> Fedora (dnf) only. See [Quick start](#quick-start) for prerequisites.
+> Fedora (dnf) and Arch Linux (pacman). `./install.sh` picks the right installer for you.
+> See [Quick start](#quick-start) for prerequisites.
 
 A Hyprland + Waybar + Rofi desktop rice, packaged from a Fedora 44 + NVIDIA desktop
-so it can be reproduced on another box. It's a
+so it can be reproduced on another box, and ported to Arch Linux. It's a
 Catppuccin Mocha–themed Wayland desktop: Hyprland as the compositor, a floating Waybar
 top panel, Rofi for app/window launching, SwayNotificationCenter for notifications,
-wlogout for the power menu, and a handful of `Super`-key dropdown "scratchpad" terminals
-(Claude CLI, Discord, Spotify, WhatsApp Web) that hide/show instead of closing.
+a power menu (wlogout on Fedora, a Rofi menu on Arch), and a handful of `Super`-key
+dropdown "scratchpad" terminals (Claude CLI, Discord, Spotify, WhatsApp Web) that
+hide/show instead of closing.
 
-This repo is both the config files themselves (so you can read or fork them) and an
-installer that reproduces the whole setup — packages included — on a new Fedora machine.
+This repo is both the config files themselves (so you can read or fork them) and two
+installers that reproduce the whole setup — packages included — on a new Fedora or Arch
+machine. The configs in `payload/` are shared; only the package and system setup differs.
 
 ## Quick start
 
-**Prerequisites:** a Fedora (dnf-based) machine, a regular user with `sudo`, and an
-internet connection (the installer fetches RPM Fusion, a COPR, and a font over the network).
+**Prerequisites:** a Fedora (dnf-based) or Arch (pacman-based) machine, a regular user
+with `sudo`, and an internet connection. The Fedora installer fetches RPM Fusion, a COPR
+and a font over the network; the Arch installer uses the official repos only (no AUR).
 
 Two equivalent ways to install, pick whichever's easier:
 
@@ -44,23 +48,28 @@ cd hyprland-rice
 ./install.sh
 ```
 
-`install.sh` asks for confirmation before it does anything, installs what it can via
-`sudo dnf`, and backs up (never deletes) any existing config it would overwrite. When
-it finishes, log out and pick the Hyprland session at your login manager (rebooting
-first if it installed the NVIDIA driver).
+`install.sh` detects the distro (from `/etc/os-release`) and runs `install-fedora.sh` or
+`install-arch.sh`. You can also run either directly, or force one with
+`./install.sh arch` / `./install.sh fedora`. Both ask for confirmation before they do
+anything, install what they can via `sudo dnf` / `sudo pacman`, and back up (never delete)
+any existing config they would overwrite. When it finishes, log out and pick the Hyprland
+session at your login manager (rebooting first if the NVIDIA driver was just installed).
 
 ## Layout
 
 ```
-install.sh            entry point — run this on the TARGET machine
-payload/              the actual config tree, mirrors a real $HOME layout
+install.sh            entry point — detects the distro and runs one of the two below
+install-fedora.sh     Fedora (dnf) installer — run on the TARGET machine
+install-arch.sh       Arch (pacman) installer — run on the TARGET machine
+payload/              the actual config tree, mirrors a real $HOME layout (shared by both)
   config/             -> ~/.config/{hypr,waybar,rofi,swaync,wlogout,kitty}
-  local-bin/          -> ~/.local/bin (the scratchpad toggle scripts)
+                         (wlogout is Fedora only; Arch uses the Rofi power menu)
+  local-bin/          -> ~/.local/bin (the scratchpad toggle scripts and power-menu.sh)
   applications/       -> ~/.local/share/applications (Steam/Claude Desktop scaling fixes)
   systemd-user/        -> ~/.config/systemd/user
 scripts/
   sync-from-live.sh    DESKTOP-ONLY. Refreshes payload/ from this machine's live configs.
-  build-dist.sh        Repo-only, safe anywhere. Tars install.sh+README+payload into dist/
+  build-dist.sh        Repo-only, safe anywhere. Tars the installers+README+payload into dist/
                        (git-ignored; CI builds the published copy).
 .github/workflows/release.yml   checks PRs; on a v* tag, publishes the tarball as a GitHub Release
 ```
@@ -69,7 +78,59 @@ Two ways to consume this repo on a new machine: `git clone` it and run `./instal
 directly, or just download the release tarball, extract it, and run `./install.sh`
 from there — same content either way.
 
-## What install.sh does automatically
+## What install-arch.sh does (Arch Linux)
+
+Official repos only — no AUR and no AUR helper. Every step that goes beyond that is behind
+its own prompt.
+
+- Optionally runs `sudo pacman -Syu` first (Arch doesn't support partial upgrades)
+- Checks the NVIDIA setup (`nvidia-utils` present, `nvidia_drm` modeset on) and warns if it
+  isn't right. It never installs or changes the driver: the right package depends on your kernel
+- Installs the package list below with `sudo pacman -S --needed`. Names not found in the enabled
+  repos are reported and skipped; the rest still install. pacman shows its usual summary and asks
+  before it does anything (no `--noconfirm`)
+- Copies configs into `~/.config/{hypr,waybar,rofi,swaync,kitty}` (no `wlogout`) and the
+  `~/.local/bin` scripts, backing up whatever was there
+- Gets the JetBrainsMono Nerd Font from the `ttf-jetbrains-mono-nerd` package instead of
+  downloading it, and checks that fontconfig can see it
+- Creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, and warns if the wallpaper folder
+  is empty (hyprpaper needs an image)
+- Optionally installs the Steam HiDPI `.desktop` override. It's a prompt (default no) because the
+  override lives in `~/.local/share/applications`, so it also changes Steam when launched from
+  GNOME; `hyprland.lua` already sets `STEAM_FORCE_DESKTOPUI_SCALING` for Hyprland sessions
+- Optionally installs whichever of the Discord, Spotify and Google Chrome Flatpaks (user
+  installation) aren't already installed — Chrome is what the WhatsApp scratchpad runs in — and
+  the Claude CLI (skipped if `~/.local/bin/claude` exists)
+- Finishes by checking that `/usr/share/wayland-sessions/hyprland.desktop` exists and running
+  `Hyprland --verify-config` on the installed config
+
+Your login manager is left alone: Hyprland appears as an extra session next to whatever you use
+now (on GDM, the gear icon on the login screen), so your existing desktop stays as a fallback.
+
+**What differs from Fedora:**
+- **No wlogout.** It is AUR-only on Arch, so the power menu (Super+Escape and the Waybar power
+  button) is `payload/local-bin/power-menu.sh`, a small Rofi menu in the same theme with the same
+  five actions and `l`/`e`/`u`/`r`/`s` shortcuts. The script uses wlogout when it's installed, so
+  Fedora behaves exactly as before.
+- No RPM Fusion, COPR, Firefox removal or community Claude Desktop repo. The
+  `claude-desktop-unofficial.desktop` override is Fedora-specific and isn't installed on Arch.
+- The `OneDrive` Waybar module needs the abraunegg client, which is AUR-only on Arch: install it
+  however you normally would. The module just shows "stopped" without it.
+- The package list, with its Fedora equivalents:
+
+```
+hyprland hyprpaper hyprlock hypridle hyprpolkitagent
+xdg-desktop-portal-hyprland hyprland-guiutils hyprpicker hyprshot
+waybar rofi kitty swaync                       # swaync = SwayNotificationCenter
+cliphist wl-clipboard grim slurp swappy playerctl
+pavucontrol network-manager-applet nm-connection-editor
+qt5-wayland qt6-wayland nwg-look gtk3 xdg-desktop-portal-gtk
+papirus-icon-theme adwaita-icon-theme
+ttf-jetbrains-mono-nerd otf-font-awesome noto-fonts
+unzip flatpak nautilus btop tmux jq xorg-xrandr xdg-utils python wireplumber
+```
+
+## What install-fedora.sh does (Fedora)
 - Enables RPM Fusion free + nonfree
 - Installs the NVIDIA driver, but only if it detects an NVIDIA GPU (`lspci | grep -i nvidia`)
 - Enables the `sdegler/hyprland` COPR and installs the full package list
@@ -95,7 +156,7 @@ from there — same content either way.
   Flatpak step leaves no default browser set, and the installer warns about it
 - Backs up anything it would overwrite (`<path>.bak-<timestamp>`) instead of deleting it
 
-Dark GTK theme and the Papirus-Dark icon theme aren't restored by install.sh at all —
+Dark GTK theme and the Papirus-Dark icon theme aren't restored by either installer at all —
 `hyprland.lua`'s own autostart hook runs `gsettings set ...` for both on every Hyprland
 login, so they apply themselves once the configs are in place. (An earlier version of
 this repo shipped a full `dconf dump /` for this, but that pulled in unrelated personal
@@ -104,14 +165,17 @@ it was dropped.)
 
 ## What it deliberately does NOT automate
 
+(Applies to both installers unless noted.)
+
 **Monitor layout.** `hyprland.lua`'s `hl.monitor(...)` calls hardcode this machine's
 DP-1/DP-2 names, 3840x2160@60 resolution, 150% scale and left/right positions. On
 different hardware you must edit that block by hand before Hyprland will look right
 (or even start cleanly with a single monitor).
 
 **GNOME fallback session.** The original machine kept GNOME installed as a safety net.
-Install it separately (`sudo dnf group install "GNOME Desktop"` or similar) if you want
-the same fallback.
+Install it separately (`sudo dnf group install "GNOME Desktop"` or similar on Fedora,
+`sudo pacman -S gnome` on Arch) if you want the same fallback. On Arch the installer never
+touches your display manager, so an existing desktop and its greeter stay as they are.
 
 **Snapper (btrfs snapshots).** The original setup has snapper tracking two configs,
 `root` (on `/`) and `home` (a separate btrfs filesystem mounted at `/home`).
@@ -119,25 +183,27 @@ This only makes sense if the new machine's filesystem layout actually matches �
 blindly run this on a non-btrfs or differently-partitioned system. If it does match:
 
 ```sh
-sudo dnf install snapper python3-dnf-plugin-snapper
+sudo dnf install snapper python3-dnf-plugin-snapper   # Fedora (on Arch: sudo pacman -S snapper)
 sudo snapper -c root create-config /
 sudo snapper -c home create-config /home
 sudo sed -i "s/^ALLOW_USERS=.*/ALLOW_USERS=\"$USER\"/" /etc/snapper/configs/root /etc/snapper/configs/home
 ```
 
 **OneDrive module.** The Waybar OneDrive module needs the abraunegg `onedrive` client
-running as a systemd user service; `install.sh` doesn't set that up.
+running as a systemd user service; neither installer sets that up (on Arch it's AUR-only).
 
-**Claude Desktop is opt-in.** It comes from a community repo
+**Claude Desktop is opt-in, and Fedora only.** It comes from a community repo
 (`pkg.claude-desktop-debian.dev`, project: `aaddrick/claude-desktop-debian`) — an
 unofficial repackaging, not built or supported by Anthropic — not RPM Fusion or the
-Hyprland COPR. `install.sh` adds that repo and installs `claude-desktop-unofficial` only if
+Hyprland COPR. `install-fedora.sh` adds that repo and installs `claude-desktop-unofficial` only if
 you answer yes to its own prompt. The project publishes no key fingerprint, so the installer
 shows the one it downloaded (`https://pkg.claude-desktop-debian.dev/KEY.gpg`) and asks you to
 confirm before importing it — trust on first use. The `.desktop` scaling override is installed either way;
 it's inert without the app.
 
-## Full package list this installs
+## Full package list `install-fedora.sh` installs
+
+(The Arch list is under [What install-arch.sh does](#what-install-archsh-does-arch-linux).)
 
 ```
 hyprland hyprpaper hyprlock hypridle hyprpolkitagent
@@ -151,7 +217,7 @@ unzip
 flatpak nautilus btop tmux jq xrandr xdg-utils gtk3 python3 wireplumber nm-connection-editor
 ```
 
-Fedora package names drift between releases — `install.sh` reports (but doesn't abort
+Fedora package names drift between releases — `install-fedora.sh` reports (but doesn't abort
 on) any package it fails to install, so check that list if something's missing.
 
 ## Updating this repo after further rice tweaks

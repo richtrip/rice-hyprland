@@ -14,6 +14,12 @@ PAYLOAD="$REPO/payload"
 
 echo "==> Syncing configs"
 for dir in hypr waybar rofi swaync wlogout kitty; do
+    # An Arch machine has no ~/.config/wlogout (the Arch installer doesn't install it): keep the
+    # payload's copy (used by Fedora) instead of deleting it and then failing to re-copy.
+    if [[ ! -d "$HOME/.config/$dir" ]]; then
+        echo "   skipping $dir: ~/.config/$dir does not exist here (payload copy left untouched)"
+        continue
+    fi
     rm -rf "$PAYLOAD/config/$dir"
     cp -r "$HOME/.config/$dir" "$PAYLOAD/config/$dir"
 done

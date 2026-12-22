@@ -178,6 +178,6 @@
     "custom/power": {
         "format": "󰐥",
         "tooltip": false,
-        "on-click": "pidof wlogout || wlogout -b 5 -T 600 -B 600"
+        "on-click": "~/.local/bin/power-menu.sh"
     }
 }
