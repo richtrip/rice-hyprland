@@ -95,7 +95,8 @@ fi
 
 ### 2. NVIDIA check (the driver itself is never installed or changed here) ####
 NEEDS_REBOOT_NOTE=0
-if command -v lspci >/dev/null 2>&1 && lspci | grep -qi nvidia; then
+pci_devices="$(lspci 2>/dev/null || true)"   # captured first for the same pipefail/SIGPIPE reason as below
+if grep -qi nvidia <<<"$pci_devices"; then
     log "NVIDIA GPU detected — checking driver setup"
     if ! pacman -Q nvidia-utils >/dev/null 2>&1; then
         warn "nvidia-utils is not installed, so no NVIDIA driver is set up."
@@ -176,7 +177,10 @@ chmod +x "$HOME/.local/bin/"*.sh
 ### 6. Font check ################################################################
 log "Checking the JetBrainsMono Nerd Font"
 fc-cache -f >/dev/null 2>&1 || true
-if fc-list | grep -qi 'JetBrainsMono Nerd Font'; then
+# Capture first: with `set -o pipefail`, `fc-list | grep -q` reports failure whenever grep exits
+# on its first match and fc-list dies of SIGPIPE, which falsely said the font was missing.
+font_families="$(fc-list : family 2>/dev/null || true)"
+if grep -qi 'JetBrainsMono Nerd Font' <<<"$font_families"; then
     echo "JetBrainsMono Nerd Font is available."
 else
     warn "JetBrainsMono Nerd Font not found by fontconfig — Waybar/Rofi icons will show as boxes."
