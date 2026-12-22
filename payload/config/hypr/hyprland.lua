@@ -383,7 +383,7 @@ hl.window_rule({
 
 hl.window_rule({
     name      = "whatsapp-scratchpad",
-    match     = { class = "^(chrome-web.whatsapp.com__-Default)$" },
+    match     = { class = "^((com.google.Chrome.flextop.)?chrome-web.whatsapp.com__-Default)$" }, -- newer Chrome Flatpaks prefix the class with the app id
     float     = true,
     center    = true,
     size      = { "monitor_w*0.8", "monitor_h*0.85" },
