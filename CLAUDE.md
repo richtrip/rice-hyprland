@@ -62,6 +62,14 @@ stock Hyprland's dispatcher API either — it's a specific fork with a Lua confi
   `hl.dsp.focus({window = "address:0x..."})` before *every* mutating call.
 - A `window_rule` only applies at window *creation* — reloading the config does not
   retroactively move an already-open window into a special workspace.
+- Flatpak apps report their app id as the window class (`com.discordapp.Discord`, and
+  `com.google.Chrome.flextop.chrome-web.whatsapp.com__-Default` for the WhatsApp `--app` window),
+  while other builds report a short name (`discord`). Window rules and the `toggle-*.sh` scripts
+  must accept both. In the scripts, match with a jq `test()` regex and write dots as `[.]`, not
+  `\.`: the same pattern is pasted into a Lua string for `hl.dsp.focus`, where a backslash escape
+  is a syntax error. An exact-match script silently relaunches the app on every press.
+- Start swaync through `systemctl --user start swaync.service`, never as a bare `swaync` alongside
+  the unit: it is D-Bus activated by that unit, and two launchers race and leave the unit failed.
 - There is no Hyprland binary, display, or compositor in a cloud sandbox, so
   `Hyprland --verify-config -c payload/config/hypr/hyprland.lua` (the normal way to
   validate this file) cannot run there. Read changes carefully and diff against the

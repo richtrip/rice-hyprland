@@ -99,10 +99,15 @@ hl.on("hyprland.start", function()
     -- get the same toolkit/scaling variables as apps launched from Hyprland itself.
     hl.exec_cmd("dbus-update-activation-environment --systemd --all"
         .. " && systemctl --user start hyprland-session.target"
-        .. " && systemctl --user start hyprpolkitagent")
+        .. " && systemctl --user start hyprpolkitagent"
+        -- Notification daemon: start it through its systemd user unit, after the environment import
+        -- above, so there is only ever one instance. swaync is D-Bus activated by that same unit, so
+        -- launching it as a bare process here as well raced with it: the unit lost, logged "already
+        -- running", hit its restart limit and showed as failed. The pgrep fallback covers a distro
+        -- without the unit, or the unit skipping itself (it needs WAYLAND_DISPLAY in systemd's env).
+        .. " ; systemctl --user start swaync.service; pgrep -x swaync >/dev/null || swaync")
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("waybar")
-    hl.exec_cmd("swaync")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
@@ -374,7 +379,7 @@ hl.window_rule({
 
 hl.window_rule({
     name      = "discord-scratchpad",
-    match     = { class = "^(discord)$" },
+    match     = { class = "^(discord|com.discordapp.Discord)$" }, -- the Flatpak reports its app id as the class
     float     = true,
     center    = true,
     size      = { "monitor_w*0.8", "monitor_h*0.85" },
