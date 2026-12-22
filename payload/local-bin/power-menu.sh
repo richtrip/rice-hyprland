@@ -24,14 +24,18 @@ suspend()  { systemctl suspend; }
 reboot()   { systemctl reboot; }
 shutdown() { systemctl poweroff; }
 
-entries=$'󰌾  Lock\n󰍃  Log out\n󰤄  Suspend\n󰜉  Restart\n󰐥  Shut down'
+# One row per action: icon, label padded to a fixed width (the font is monospace, so the shortcut
+# keys line up in a column), then the key dimmed in the theme's overlay0 colour.
+row() { printf '%s  %-11s <span foreground="#6c7086">%s</span>\n' "$1" "$2" "$3"; }
+entries="$(row 󰌾 Lock l; row 󰍃 'Log out' e; row 󰤄 Suspend u; row 󰜉 Restart r; row 󰐥 'Shut down' s)"
 
 # -kb-custom-N make the bare letters exit rofi with status 9+N (10..14), matching the entry order.
-# No input bar: there is nothing to type or filter, only five choices.
+# No input bar and no message box: there is nothing to type or filter, only five choices, and each
+# row shows its own key. -no-show-icons drops the empty icon column rofi otherwise reserves.
 choice=$(printf '%s\n' "$entries" | rofi -dmenu -p Power -i -no-custom -format i \
+    -markup-rows -no-show-icons \
     -kb-custom-1 l -kb-custom-2 e -kb-custom-3 u -kb-custom-4 r -kb-custom-5 s \
-    -mesg 'l lock · e log out · u suspend · r restart · s shut down' \
-    -theme-str 'window { width: 420px; } inputbar { enabled: false; } mainbox { children: [ message, listview ]; } listview { lines: 5; }')
+    -theme-str 'window { width: 380px; } inputbar { enabled: false; } mainbox { children: [ listview ]; } listview { lines: 5; }')
 rc=$?
 
 case $rc in
