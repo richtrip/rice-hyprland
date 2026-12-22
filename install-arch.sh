@@ -162,6 +162,16 @@ for dir in hypr waybar rofi swaync kitty; do
     cp -r "$PAYLOAD/config/$dir" "$HOME/.config/$dir"
 done
 
+# The Waybar launcher button (the icon at the left of the panel that opens Rofi) is the Fedora logo
+# glyph, U+F30A, in the shared payload. Swap in the Arch logo, U+F303. Both are in the Nerd Font.
+# Byte escapes rather than \u so this works in any locale: U+F30A = EF 8C 8A, U+F303 = EF 8C 83.
+swap_launcher_icon() {
+    local cfg="$HOME/.config/waybar/config.jsonc"
+    sed -i $'s/\xef\x8c\x8a/\xef\x8c\x83/g' "$cfg" || return 1
+    grep -q $'\xef\x8c\x83' "$cfg" || { echo "Arch logo glyph not found in $cfg after the swap." >&2; return 1; }
+}
+try "Waybar launcher icon (Arch logo)" swap_launcher_icon || true
+
 # This user unit overrides the hyprland-session.target the package ships in /usr/lib/systemd/user.
 mkdir -p "$HOME/.config/systemd/user"
 backup_if_exists "$HOME/.config/systemd/user/hyprland-session.target"

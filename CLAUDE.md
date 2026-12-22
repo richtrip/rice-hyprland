@@ -93,7 +93,10 @@ and why so it's easy to revert.
   and skip anything already installed. The Steam override is a prompt (default no) because it
   also affects Steam under GNOME.
 - Same backup-don't-delete rule as the Fedora installer. Keep `payload/` shared: put distro
-  differences in the installer scripts, not in forks of the configs.
+  differences in the installer scripts, not in forks of the configs. Example: the payload's Waybar
+  launcher icon is the Fedora logo glyph (U+F30A); `install-arch.sh` rewrites it to the Arch logo
+  (U+F303) after copying, and `sync-from-live.sh` rewrites it back so syncing from an Arch machine
+  doesn't change what Fedora installs. Keep the payload on the Fedora glyph.
 - Not tested on a real Arch machine from CI. After editing, run `bash -n` on it and re-check
   that every name in `PACKAGES` still resolves (`pacman -Si <pkg>`).
 
