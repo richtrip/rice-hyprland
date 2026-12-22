@@ -276,6 +276,7 @@ hl.bind(mainMod .. " + L",            hl.dsp.exec_cmd(lock),        { desc = "Lo
 hl.bind(mainMod .. " + Escape",       hl.dsp.exec_cmd(powerMenu),   { desc = "Power menu" })
 hl.bind(mainMod .. " + SHIFT + C",    hl.dsp.exec_cmd("hyprpicker -a"), { desc = "Colour picker" })
 hl.bind(mainMod .. " + SHIFT + B",    hl.dsp.exec_cmd("pkill waybar; waybar"), { desc = "Restart Waybar" })
+hl.bind(mainMod .. " + SHIFT + R",    hl.dsp.reload_config(),       { desc = "Reload Hyprland config" })
 
 -- Screenshots (saved to ~/Pictures/Screenshots and copied to the clipboard)
 hl.bind("Print",                      hl.dsp.exec_cmd("hyprshot -m region -o ~/Pictures/Screenshots"),  { desc = "Screenshot region" })
