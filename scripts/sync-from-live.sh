@@ -24,6 +24,13 @@ for dir in hypr waybar rofi swaync wlogout kitty; do
     cp -r "$HOME/.config/$dir" "$PAYLOAD/config/$dir"
 done
 
+# install-arch.sh swaps the Waybar launcher icon from the Fedora logo (U+F30A, what the shared
+# payload keeps) to the Arch logo (U+F303). Undo that here so syncing from an Arch machine doesn't
+# turn the payload, and therefore Fedora installs, into the Arch icon.
+if [[ -f "$PAYLOAD/config/waybar/config.jsonc" ]]; then
+    sed -i $'s/\xef\x8c\x83/\xef\x8c\x8a/g' "$PAYLOAD/config/waybar/config.jsonc"
+fi
+
 echo "==> Syncing systemd user unit"
 cp "$HOME/.config/systemd/user/hyprland-session.target" "$PAYLOAD/systemd-user/"
 

@@ -91,6 +91,8 @@ its own prompt.
   before it does anything (no `--noconfirm`)
 - Copies configs into `~/.config/{hypr,waybar,rofi,swaync,kitty}` (no `wlogout`) and the
   `~/.local/bin` scripts, backing up whatever was there
+- Swaps the Waybar launcher button's icon from the Fedora logo (what the shared payload keeps) to
+  the Arch logo
 - Gets the JetBrainsMono Nerd Font from the `ttf-jetbrains-mono-nerd` package instead of
   downloading it, and checks that fontconfig can see it
 - Creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, and warns if the wallpaper folder
