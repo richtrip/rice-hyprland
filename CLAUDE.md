@@ -1,16 +1,21 @@
 # hyprland-rice
 
 Packaged Hyprland + Waybar + Rofi desktop rice from a Fedora 44 + NVIDIA
-desktop, plus an installer that reproduces it on another Fedora box.
+desktop, plus installers that reproduce it on another Fedora box or on Arch Linux.
 This repo is the installer/config package itself — it is not a running application,
 and the only CI is a GitHub Actions workflow that syntax-checks the shell scripts and builds/publishes
 the release tarball (see `.github/workflows/release.yml` below); nothing here is functionally tested.
 
 ## Layout
 
-- `install.sh` — entry point, run by a human on the TARGET machine. Installs Fedora
-  packages (RPM Fusion, the `sdegler/hyprland` COPR, NVIDIA driver if a GPU is
-  detected, the Nerd Font), then copies `payload/` into place.
+- `install.sh` — entry point, run by a human on the TARGET machine. A thin dispatcher: reads
+  `/etc/os-release` and `exec`s `install-arch.sh` or `install-fedora.sh` (or the one named as
+  its first argument). It holds no install logic itself.
+- `install-fedora.sh` — Installs Fedora packages (RPM Fusion, the `sdegler/hyprland` COPR,
+  NVIDIA driver if a GPU is detected, the Nerd Font), then copies `payload/` into place.
+- `install-arch.sh` — the Arch (pacman) equivalent: official repos only (no AUR, no AUR
+  helper), never installs or changes the NVIDIA driver (checks it and warns), doesn't touch the
+  display manager, no wlogout. See "install-arch.sh conventions" below.
 - `payload/` — the actual config tree, mirroring a real `$HOME` layout 1:1
   (`payload/config/hypr` → `~/.config/hypr`, etc). This is the real content; edit
   configs here.
@@ -20,7 +25,7 @@ the release tarball (see `.github/workflows/release.yml` below); nothing here is
   `payload/` with the sandbox's own unrelated files. Nothing in a cloud session
   should ever invoke this script.
 - `scripts/build-dist.sh` — **safe anywhere.** Reads only files already in the repo
-  (`install.sh`, `README.md`, `payload/`) and tars them into `dist/hyprland-rice.tar.gz`
+  (the three `install*.sh` scripts, `README.md`, `payload/`) and tars them into `dist/hyprland-rice.tar.gz`
   (reproducible output; `dist/` is git-ignored).
   Use it to sanity-check that the archive builds; do not commit its output.
 - `.github/workflows/release.yml` — CI. On PRs/pushes to `main` it runs `bash -n` over
@@ -72,7 +77,27 @@ other files assume an NVIDIA GPU. These are facts about one specific machine
 adapt the rice for different hardware, and if asked, say explicitly what you changed
 and why so it's easy to revert.
 
-## install.sh conventions
+## install-arch.sh conventions
+
+- Arch/pacman-specific; checks for `pacman`, refuses to run as root. Official repos only — never
+  add an AUR helper or AUR build step (the owner deliberately avoids them). If a package is
+  AUR-only on Arch, replace it with something in the repos rather than building it.
+  `wlogout` was replaced this way by `payload/local-bin/power-menu.sh`, which uses wlogout when
+  it's installed (Fedora, unchanged behaviour) and a Rofi menu otherwise.
+- Resolves every package with `pacman -Si` first and installs the resolvable ones in a single
+  `pacman -S --needed` transaction, so one renamed package doesn't sink the rest. No
+  `--noconfirm`. Offers `-Syu` first because Arch doesn't support partial upgrades.
+- Never installs or reconfigures the NVIDIA driver or the display manager/greeter: the right
+  driver package depends on the kernel, and Hyprland just appears as an extra session.
+- Keep every third-party step opt-in and non-fatal (Flatpaks, Claude CLI, the Steam override),
+  and skip anything already installed. The Steam override is a prompt (default no) because it
+  also affects Steam under GNOME.
+- Same backup-don't-delete rule as the Fedora installer. Keep `payload/` shared: put distro
+  differences in the installer scripts, not in forks of the configs.
+- Not tested on a real Arch machine from CI. After editing, run `bash -n` on it and re-check
+  that every name in `PACKAGES` still resolves (`pacman -Si <pkg>`).
+
+## install-fedora.sh conventions
 
 - Fedora/dnf-specific by design; it checks for `dnf` and aborts cleanly on other
   distros rather than guessing an equivalent.
@@ -107,7 +132,7 @@ silently add automation for these without flagging the tradeoff — they were le
 on purpose.
 
 Third-party installs that ARE automated, but only behind their own confirmation prompt
-in `install.sh`: the F9–F11 Flatpaks, the Claude CLI, and Claude Desktop (community
+in the installers: the F9–F11 Flatpaks, the Claude CLI, and Claude Desktop (community
 repo `pkg.claude-desktop-debian.dev`, signing key shown for confirmation and imported,
 `gpgcheck=1` enforced). Keep any new third-party step opt-in, non-fatal and documented
 in the README the same way.

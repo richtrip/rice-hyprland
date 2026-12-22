@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Repo-only, safe to run anywhere (including a cloud sandbox with no desktop at all):
-# tars up install.sh + README.md + payload/ as they currently exist in the repo into
+# tars up the installers (install.sh, install-fedora.sh, install-arch.sh) + README.md + payload/
+# as they currently exist in the repo into
 # dist/hyprland-rice.tar.gz. Does NOT read anything outside this repo.
 #
 # The archive is reproducible: entries are sorted and carry fixed owner/mtime, and gzip
@@ -17,7 +18,8 @@ trap 'rm -rf "$WORK"' EXIT
 STAGE="$WORK/hyprland-rice"
 
 mkdir -p "$STAGE"
-cp -r "$REPO/install.sh" "$REPO/README.md" "$REPO/payload" "$STAGE/"
+cp -r "$REPO/install.sh" "$REPO/install-fedora.sh" "$REPO/install-arch.sh" \
+    "$REPO/README.md" "$REPO/payload" "$STAGE/"
 
 mkdir -p "$REPO/dist"
 tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \

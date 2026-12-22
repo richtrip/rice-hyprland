@@ -59,7 +59,7 @@ local browser     = "gtk-launch \"$(xdg-settings get default-web-browser)\"" -- 
 local launcher    = "rofi -show drun"
 local windows     = "rofi -show window"
 local clipboard   = "cliphist list | rofi -dmenu -p ' Clipboard' -display-columns 2 | cliphist decode | wl-copy"
-local powerMenu   = "pidof wlogout || wlogout -b 5 -T 600 -B 600"
+local powerMenu   = "~/.local/bin/power-menu.sh" -- wlogout if installed (Fedora), otherwise a Rofi menu (Arch)
 local lock        = "loginctl lock-session"
 
 

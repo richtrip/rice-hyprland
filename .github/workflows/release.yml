@@ -37,7 +37,7 @@ jobs:
       - name: Syntax-check shell scripts
         run: |
           # Pick the checker from the shebang: some *.sh files (keybind-cheatsheet.sh) are Python.
-          for f in install.sh scripts/*.sh payload/local-bin/*.sh payload/config/waybar/scripts/*.sh; do
+          for f in install.sh install-fedora.sh install-arch.sh scripts/*.sh payload/local-bin/*.sh payload/config/waybar/scripts/*.sh; do
             if head -n1 "$f" | grep -q python; then
               python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$f"
             else
